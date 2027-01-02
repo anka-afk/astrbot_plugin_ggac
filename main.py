@@ -248,19 +248,17 @@ class GGACPlugin(Star):
                 work, self.config.get("cover_type", "default")
             )
 
-            message = [
-                {
-                    "type": "image",
-                    "data": {"file": "file://" + card_path},
-                },
-                {
-                    "type": "text",
-                    "data": {"text": f"作品链接: {work_url}"},
-                },
-            ]
-
-            payloads = {"group_id": event.message_obj.group_id, "message": message}
-            await self.client.api.call_action("send_group_msg", **payloads)
+            # 通过 AstrBot 消息管线发送：框架会按当前会话自动选择
+            # send_group_msg / send_private_msg（修复私聊下 group_id 为 None
+            # 导致的 retcode 1200 "请指定 group_id 或 user_id"），并将本地
+            # 图片转为 base64 上传（修复 NapCat 无法访问插件容器内
+            # file:// 路径导致的 copyfile ENOENT）。
+            yield event.chain_result(
+                [
+                    Image.fromFileSystem(card_path),
+                    Plain(f"作品链接: {work_url}"),
+                ]
+            )
 
         except Exception as e:
             logger.error(f"获取随机作品时出错: {e}")
